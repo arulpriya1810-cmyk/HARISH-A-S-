@@ -1,0 +1,115 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStyleId(styleId) {
+      return styleId is string && styleId in ['balanced', 'concise', 'creative', 'explainer'];
+    }
+
+    function isValidRole(role) {
+      return role is string && role in ['user', 'assistant'];
+    }
+
+    // --- Validation Helpers (Anti-Update-Gap Blueprints) ---
+    function isValidConversation(data, userId) {
+      return data.keys().hasAll(['userId', 'title', 'styleId', 'lastMessagePreview', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'title', 'styleId', 'lastMessagePreview', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             isValidStyleId(data.styleId) &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isStyleUpdateAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['styleId', 'updatedAt']);
+    }
+
+    function isTitleUpdateAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']);
+    }
+
+    function isActivityUpdateAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['title', 'styleId', 'lastMessagePreview', 'updatedAt']);
+    }
+
+    function isValidMessage(data, userId, conversationId) {
+      return data.keys().hasAll(['userId', 'conversationId', 'role', 'text', 'styleId', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'conversationId', 'role', 'text', 'styleId', 'createdAt']) &&
+             data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.conversationId is string && data.conversationId == conversationId && isValidId(data.conversationId) &&
+             isValidRole(data.role) &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 32000 &&
+             isValidStyleId(data.styleId) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- User-Scoped Conversations ---
+    match /users/{userId}/conversations/{conversationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(conversationId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(conversationId) &&
+                       isValidConversation(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(conversationId) &&
+                       isValidConversation(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isStyleUpdateAction() ||
+                         isTitleUpdateAction() ||
+                         isActivityUpdateAction()
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(conversationId);
+
+      // --- Ordered Chat Messages Subcollection ---
+      match /messages/{messageId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(conversationId) &&
+                         isValidId(messageId) &&
+                         isValidMessage(incoming(), userId, conversationId) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/conversations/$(conversationId));
+
+        // Messages are immutable once persisted
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+      }
+    }
+  }
+}

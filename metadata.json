@@ -1,0 +1,6 @@
+{
+  "name": "Lumen AI",
+  "description": "A calm minimalist Android AI chat assistant powered by Gemini with streaming responses, switchable assistant styles, and persistent Firestore conversation history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

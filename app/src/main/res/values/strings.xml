@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Lumen AI</string>
+    <string name="welcome_subtitle">A calm everyday companion for writing, brainstorming, and clear answers.</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="sign_out">Sign out</string>
+    <string name="new_chat">New chat</string>
+    <string name="conversations_header">Saved chats</string>
+    <string name="no_saved_chats">Your conversations will appear here and stay synced across sessions.</string>
+    <string name="empty_greeting">What would you like to explore?</string>
+    <string name="empty_subgreeting">Pick a starter prompt or type anything below.</string>
+    <string name="composer_placeholder">Ask Lumen anything…</string>
+    <string name="send_message_cd">Send message</string>
+    <string name="stop_generating_cd">Stop generating</string>
+    <string name="open_history_cd">Open chat history</string>
+    <string name="new_chat_cd">Start a new chat</string>
+    <string name="copy_response">Copy</string>
+    <string name="share_response">Share</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="retry_action">Retry</string>
+    <string name="delete_chat_cd">Delete conversation</string>
+    <string name="delete_chat_title">Delete conversation?</string>
+    <string name="delete_chat_body">This permanently removes the chat and its messages from your saved history.</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="style_label">Style</string>
+    <string name="thinking_indicator">Thinking…</string>
+    <string name="share_chooser_title">Share response</string>
+    <string name="welcome_artwork_cd">Warm sunlight refracted through frosted glass onto textured paper</string>
+    <string name="lumen_emblem_cd">Lumen AI</string>
+    <string name="copy_code">Copy code</string>
+</resources>
